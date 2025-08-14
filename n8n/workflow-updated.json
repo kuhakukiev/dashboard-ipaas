@@ -1,0 +1,87 @@
+{
+  "name": "Dashboard Data Pipeline - Atualizado",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "trigger-data",
+        "responseMode": "responseNode"
+      },
+      "id": "webhook-trigger",
+      "name": "Trigger Manual",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 1,
+      "position": [240, 300]
+    },
+    {
+      "parameters": {
+        "operation": "executeQuery",
+        "query": "SELECT region as regiao, sales as vendas, month as mes FROM sales_data WHERE date >= NOW() - INTERVAL '30 days'"
+      },
+      "id": "postgres-node",
+      "name": "Buscar Dados PostgreSQL",
+      "type": "n8n-nodes-base.postgres",
+      "typeVersion": 1,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "url": "http://localhost:8000/webhook/data",
+        "sendBody": true,
+        "bodyContentType": "json",
+        "jsonBody": "={{ { \"data\": $json, \"source\": \"postgresql\", \"timestamp\": $now } }}"
+      },
+      "id": "send-to-dashboard",
+      "name": "Enviar para Dashboard",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 1,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ { \"status\": \"success\", \"message\": \"Dados enviados para dashboard\", \"rows\": $json.length } }}"
+      },
+      "id": "webhook-response",
+      "name": "Resposta",
+      "type": "n8n-nodes-base.webhookResponse",
+      "typeVersion": 1,
+      "position": [900, 300]
+    }
+  ],
+  "connections": {
+    "Trigger Manual": {
+      "main": [
+        [
+          {
+            "node": "Buscar Dados PostgreSQL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Buscar Dados PostgreSQL": {
+      "main": [
+        [
+          {
+            "node": "Enviar para Dashboard",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar para Dashboard": {
+      "main": [
+        [
+          {
+            "node": "Resposta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  }
+}
